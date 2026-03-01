@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Darwin Simulations — Pond & Rizosfera</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:#050a0f;font-family:'JetBrains Mono','SF Mono','Fira Code',monospace}
+  
+  /* ═══ NAV BAR ═══ */
+  #nav{
+    position:fixed;top:0;left:0;right:0;z-index:100;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    padding:8px 16px;
+    background:rgba(5,10,15,0.92);
+    backdrop-filter:blur(12px);
+    border-bottom:1px solid rgba(100,180,255,0.1);
+  }
+  #nav .brand{
+    position:absolute;left:16px;
+    font-size:10px;letter-spacing:3px;color:#3a6a8a;font-weight:600;
+    display:flex;align-items:center;gap:6px;
+  }
+  #nav .brand .dna{font-size:16px;opacity:0.6}
+  
+  .sim-btn{
+    padding:8px 20px;
+    border:1px solid rgba(100,180,255,0.15);
+    border-radius:8px;
+    background:rgba(255,255,255,0.02);
+    color:#6a9ab8;
+    cursor:pointer;
+    font-family:inherit;
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:1px;
+    transition:all 0.25s ease;
+    position:relative;
+    overflow:hidden;
+  }
+  .sim-btn:hover{
+    background:rgba(100,180,255,0.06);
+    color:#8ab8d8;
+    border-color:rgba(100,180,255,0.25);
+  }
+  .sim-btn.active-pond{
+    background:rgba(72,184,232,0.15);
+    border-color:rgba(72,184,232,0.4);
+    color:#48b8e8;
+    box-shadow:0 0 15px rgba(72,184,232,0.1);
+  }
+  .sim-btn.active-rizo{
+    background:rgba(74,222,128,0.15);
+    border-color:rgba(74,222,128,0.4);
+    color:#4ade80;
+    box-shadow:0 0 15px rgba(74,222,128,0.1);
+  }
+  .sim-btn .icon{font-size:15px;margin-right:6px}
+  .sim-btn .desc{font-size:8px;display:block;opacity:0.6;margin-top:2px;letter-spacing:0.5px;font-weight:300}
+
+  /* ═══ IFRAME CONTAINER ═══ */
+  #sim-container{
+    position:fixed;
+    top:52px;left:0;right:0;bottom:0;
+  }
+  #sim-container iframe{
+    width:100%;height:100%;border:none;
+    position:absolute;top:0;left:0;
+    transition:opacity 0.3s ease;
+  }
+  iframe.hidden{opacity:0;pointer-events:none;z-index:0}
+  iframe.visible{opacity:1;pointer-events:auto;z-index:1}
+
+  /* ═══ LOADING ═══ */
+  #loading{
+    position:fixed;inset:0;z-index:200;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:#050a0f;
+    transition:opacity 0.6s ease;
+  }
+  #loading.done{opacity:0;pointer-events:none}
+  .loader{width:50px;height:50px;border:3px solid rgba(100,180,255,0.1);border-top-color:#48b8e8;border-radius:50%;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .load-text{color:#3a6a8a;font-size:11px;letter-spacing:3px;margin-top:16px}
+
+  /* ═══ FOOTER INFO ═══ */
+  #info-badge{
+    position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99;
+    font-size:8px;color:#2a4a5a;letter-spacing:1.5px;
+    background:rgba(5,10,15,0.8);
+    padding:4px 14px;border-radius:12px;
+    border:1px solid rgba(100,180,255,0.06);
+    pointer-events:none;
+  }
+
+  /* ═══ MOBILE ═══ */
+  @media(max-width:600px){
+    #nav{padding:6px 10px;gap:6px}
+    #nav .brand{display:none}
+    .sim-btn{padding:7px 14px;font-size:11px}
+    .sim-btn .desc{display:none}
+    #nav{justify-content:center}
+    #sim-container{top:46px}
+    #info-badge{display:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADING SCREEN -->
+<div id="loading">
+  <div class="loader"></div>
+  <div class="load-text">CARREGANDO SIMULAÇÃO</div>
+</div>
+
+<!-- NAV BAR -->
+<div id="nav">
+  <div class="brand"><span class="dna">🧬</span> DARWIN SIMULATIONS</div>
+  <button class="sim-btn active-pond" id="btn-pond" onclick="switchSim('pond')">
+    <span class="icon">🌊</span>POND
+    <span class="desc">Vida artificial · Verlet · Evolução</span>
+  </button>
+  <button class="sim-btn" id="btn-rizo" onclick="switchSim('rizo')">
+    <span class="icon">🌱</span>RIZOSFERA
+    <span class="desc">Grade espacial · Difusão · Teia trófica</span>
+  </button>
+</div>
+
+<!-- SIMULATION FRAMES -->
+<div id="sim-container">
+  <iframe id="frame-pond" src="darwinpond.html" class="visible" onload="frameLoaded()"></iframe>
+  <iframe id="frame-rizo" class="hidden"></iframe>
+</div>
+
+<div id="info-badge">PROF. MARCO DALLABRIDA · UFPR PALOTINA · FIXTEC</div>
+
+<script>
+let currentSim = 'pond';
+let rizoLoaded = false;
+let loadCount = 0;
+
+function frameLoaded(){
+  loadCount++;
+  if(loadCount >= 1){
+    setTimeout(()=>{ document.getElementById('loading').classList.add('done'); }, 400);
+  }
+}
+
+function switchSim(sim){
+  if(sim === currentSim) return;
+  currentSim = sim;
+  
+  const framePond = document.getElementById('frame-pond');
+  const frameRizo = document.getElementById('frame-rizo');
+  const btnPond = document.getElementById('btn-pond');
+  const btnRizo = document.getElementById('btn-rizo');
+
+  if(sim === 'pond'){
+    framePond.className = 'visible';
+    frameRizo.className = 'hidden';
+    btnPond.className = 'sim-btn active-pond';
+    btnRizo.className = 'sim-btn';
+  } else {
+    // Lazy load rizo on first switch
+    if(!rizoLoaded){
+      frameRizo.onload = frameLoaded;
+      frameRizo.src = 'darwinrizo.html';
+      rizoLoaded = true;
+    }
+    framePond.className = 'hidden';
+    frameRizo.className = 'visible';
+    btnPond.className = 'sim-btn';
+    btnRizo.className = 'sim-btn active-rizo';
+  }
+}
+
+// Keyboard shortcut: 1=Pond, 2=Rizo
+document.addEventListener('keydown', e=>{
+  if(e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if(e.key === '1') switchSim('pond');
+  if(e.key === '2') switchSim('rizo');
+});
+</script>
+</body>
+</html>
