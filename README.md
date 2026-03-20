@@ -66,7 +66,7 @@ darwin-simulations/
 7. Aguarde ~1 min, o site estará em `https://<usuario>.github.io/<repo>/`
 
 ## 👨‍🔬 Autor
-**Prof. Dr. Marco A. Dallabrida** — UFPR Palotina  
+**Prof. Dr. Marco A. Barreiros** — UFPR Palotina  
 Grupo de Pesquisa FIXTEC — Fixação Biológica de Nitrogênio e Microbiologia do Solo
 
 ## 📄 Licença
